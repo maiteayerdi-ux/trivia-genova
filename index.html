@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia Génova | El Gran Reto</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        body { font-family: 'Outfit', sans-serif; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); }
+        .card-style { background: white; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02); border: 1px solid rgba(255,255,255,0.8); }
+        .gradient-text { background: linear-gradient(to right, #0284c7, #0ea5e9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .option-btn { transition: all 0.3s ease; border: 2px solid #e2e8f0; }
+        .option-btn:hover:not(:disabled) { border-color: #0284c7; background: #f0f9ff; }
+        .correct { background: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; }
+        .wrong { background: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-slate-800">
+
+    <div id="game-container" class="w-full max-w-lg">
+        
+        <!-- Start View -->
+        <div id="start-view" class="text-center space-y-6 card-style p-10 rounded-3xl border-t-8 border-sky-400">
+            <div class="text-7xl animate-bounce">⚓</div>
+            <div>
+                <h1 class="text-4xl font-extrabold text-slate-900 mb-2">Trivia Génova: <span class="gradient-text">El Gran Reto</span></h1>
+                <p class="text-slate-500 font-medium">¿Cuánto conoces de la joya del Mediterráneo?</p>
+            </div>
+            <button onclick="startGame()" class="w-full bg-sky-500 text-white py-4 rounded-xl font-bold text-lg hover:bg-sky-600 transition-all shadow-lg shadow-sky-200">
+                ¡Embarcar en la aventura! 🧭
+            </button>
+        </div>
+
+        <!-- Quiz View -->
+        <div id="quiz-view" class="hidden card-style p-8 rounded-3xl space-y-6 border-t-8 border-sky-400">
+            <div class="flex justify-between items-center text-sm font-bold uppercase tracking-widest text-sky-600">
+                <span id="progress-text">Pregunta 1</span>
+                <span id="score-text">0 pts 🎯</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-sky-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <h2 id="question-text" class="text-2xl font-semibold text-slate-900 leading-snug"></h2>
+            <div id="options-container" class="grid gap-3"></div>
+        </div>
+
+        <!-- Result View -->
+        <div id="result-view" class="hidden card-style p-10 rounded-3xl text-center space-y-6 border-t-8 border-amber-400">
+            <div id="result-icon" class="text-7xl"></div>
+            <h2 class="text-3xl font-bold text-slate-900">Expedición finalizada</h2>
+            <p id="final-stats" class="text-lg text-slate-600"></p>
+            <div id="rank-card" class="p-6 rounded-2xl bg-amber-50 border border-amber-100">
+                <p id="rank-title" class="text-2xl font-extrabold text-amber-600 mb-2"></p>
+            </div>
+            <button onclick="location.reload()" class="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-slate-800 transition-all">
+                Volver a navegar 🧭
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "¿En qué país está Génova?", a: ["Francia", "Italia", "España"], c: 1 },
+            { q: "¿Cómo se llama el famoso barrio de las casas de colores?", a: ["Trastevere", "Boccadasse", "Positano"], c: 1 },
+            { q: "¿Qué famoso navegante está relacionado con Génova?", a: ["Marco Polo", "Cristóbal Colón", "Magallanes"], c: 1 },
+            { q: "¿Qué comida típica debes probar?", a: ["Paella", "Pizza", "Focaccia"], c: 2 },
+            { q: "¿Cómo se llama la plaza principal?", a: ["Piazza San Marco", "Piazza Ferrari", "Piazza Navona"], c: 1 },
+            { q: "¿Qué mar baña Génova?", a: ["Adriático", "Mediterráneo", "Tirreno"], c: 1 },
+            { q: "¿Qué medio de transporte usaréis para ir a Boccadasse?", a: ["Tranvía", "Tren", "Ferry"], c: 1 },
+            { q: "¿Qué monumento tiene una gran fuente?", a: ["La Catedral", "Piazza Ferrari", "Porto Antico"], c: 1 },
+            { q: "¿Qué calle es Patrimonio de la Humanidad?", a: ["Via Roma", "Via Garibaldi", "Via Napoli"], c: 1 },
+            { q: "¿Qué significa Porto Antico?", a: ["Puerto nuevo", "Puerto antiguo", "Puerto deportivo"], c: 1 },
+            { q: "¿Cómo se llaman los callejones estrechos de Génova?", a: ["Vicoli", "Caruggi", "Borgos"], c: 1 },
+            { q: "¿Qué edificio está junto a la Casa de Colón?", a: ["San Andrea", "Ayuntamiento", "Palacio Ducal"], c: 0 },
+            { q: "¿Qué animal puedes encontrar esculpido en la Catedral?", a: ["León", "Dragón", "Ambos"], c: 2 },
+            { q: "¿Qué República fue una de las más poderosas?", a: ["Génova", "Venecia", "Pisa"], c: 0 },
+            { q: "¿Cuál era el principal negocio hace siglos?", a: ["Turismo", "Comercio marítimo", "Agricultura"], c: 1 },
+            { q: "¿Qué organización declaró Patrimonio Mundial a Via Garibaldi?", a: ["UNESCO", "ONU", "UE"], c: 0 },
+            { q: "¿Qué edificio medieval protegía la entrada?", a: ["Porta Soprana", "El Palacio", "La Catedral"], c: 0 },
+            { q: "¿Qué famoso almirante da nombre al aeropuerto?", a: ["Cristoforo Colombo", "Andrea Doria", "Garibaldi"], c: 0 },
+            { q: "¿Qué ingrediente nunca falta en el pesto?", a: ["Albahaca", "Orégano", "Perejil"], c: 0 },
+            { q: "¿Qué monumento tiene fachada de mármol blanco y negro?", a: ["Palacio Ducal", "Catedral San Lorenzo", "Teatro"], c: 1 },
+            { q: "¿Cuál es el dulce típico navideño?", a: ["Pandolce Genovese", "Cannoli", "Tiramisú"], c: 0 },
+            { q: "¿Qué significa la palabra italiana 'Ciao'?", a: ["Buenas noches", "Hola y adiós", "Por favor"], c: 1 },
+            { q: "¿Quién inventó el pesto?", a: ["No se conoce un inventor", "Leonardo da Vinci", "Garibaldi"], c: 0 },
+            { q: "¿Qué nombre recibe el gran puerto antiguo?", a: ["Porto Nuovo", "Porto Antico", "Porto Vechio"], c: 1 }
+        ];
+
+        let currentIdx = 0, score = 0;
+
+        function startGame() {
+            document.getElementById('start-view').classList.add('hidden');
+            document.getElementById('quiz-view').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress-text').innerText = `Pregunta ${currentIdx + 1} / ${questions.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentIdx) / questions.length) * 100}%`;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 rounded-xl font-bold text-slate-700 text-left";
+                btn.innerText = opt;
+                btn.onclick = () => handleAnswer(i, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selected, btn) {
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            
+            if (selected === questions[currentIdx].c) {
+                btn.classList.add('correct');
+                score++;
+            } else {
+                btn.classList.add('wrong');
+                btns[questions[currentIdx].c].classList.add('correct');
+            }
+            
+            document.getElementById('score-text').innerText = `${score} pts 🎯`;
+            
+            setTimeout(() => {
+                currentIdx++;
+                if (currentIdx < questions.length) loadQuestion();
+                else showResults();
+            }, 1000);
+        }
+
+        function showResults() {
+            document.getElementById('quiz-view').classList.add('hidden');
+            const resView = document.getElementById('result-view');
+            resView.classList.remove('hidden');
+            
+            let rank = "", icon = "";
+            if (score <= 8) { 
+                rank = "Turista en los Caruggi 👣"; 
+                icon = "🗺️"; 
+            } else if (score <= 16) { 
+                rank = "Embajador de Liguria 🌊"; 
+                icon = "⚓"; 
+            } else { 
+                rank = "Genovés de Pura Cepa 🏆"; 
+                icon = "🏅"; 
+            }
+            
+            document.getElementById('result-icon').innerText = icon;
+            document.getElementById('final-stats').innerText = `Has conseguido ${score} de ${questions.length} puntos.`;
+            document.getElementById('rank-title').innerText = rank;
+        }
+    </script>
+</body>
+</html>
